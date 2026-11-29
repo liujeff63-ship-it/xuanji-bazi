@@ -919,7 +919,25 @@
     if (!list || !list.length) return '<p class="rel-empty">' + empty + '</p>';
     return '<div class="timeline">' + list.map(function (t) {
       return '<div class="tl-item"><span class="tl-year">' + (t.years || t.year) + '</span>' +
-        '<span class="tl-gz">' + t.ganzhi + '</span><span class="tl-note">' + t.note + '</span></div>';
+        '<span class="tl-gz">' + t.ganzhi + '</span><span class="tl-note">' + t.note +
+        (t.detail ? '<span class="tl-detail">' + t.detail + '</span>' : '') + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function timelineNodes(c, types, max, noteField) {
+    var list = (c.timeline && c.timeline.key) || [];
+    var now = c.currentLiunian ? c.currentLiunian.year : 0;
+    var picked = list.filter(function (y) {
+      return y.year >= now && y.flags.some(function (f) { return types.indexOf(f.type) >= 0; });
+    }).slice(0, max || 6);
+    if (!picked.length) return '<p class="rel-empty">后续大运里没有特别强的对应节点，按既定节奏走即可。</p>';
+    return '<div class="node-list">' + picked.map(function (y) {
+      var tags = y.flags.filter(function (f) { return types.indexOf(f.type) >= 0; }).map(function (f) {
+        var cls = f.tone === 'warn' ? 'tag red' : f.tone === 'change' ? 'tag gold' : 'tag green';
+        return '<span class="' + cls + '">' + f.label + '</span>';
+      }).join('');
+      return '<div class="node-item"><div class="node-year">' + y.year + '<span>' + y.age + ' 岁</span></div>' +
+        '<div class="node-body"><div class="chips">' + tags + '</div><p>' + ((noteField && y[noteField]) || y.note) + '</p></div></div>';
     }).join('') + '</div>';
   }
 
@@ -931,6 +949,8 @@
     return domainHead(d, '事业指数', d.score >= 65 ? '#d6b268' : d.score >= 45 ? '#c9a227' : '#c9593f') +
       '<div class="card section"><h3 class="section-title">更适合的方向</h3><div class="path-grid">' + paths + '</div>' +
       '<p class="rel-note">' + BZ.TEXT.domainIntro.career + '</p>' + classicBlock(BZ.CLASSICS.guanrong) + '</div>' +
+      '<div class="card section"><h3 class="section-title">事业节点</h3>' + timelineNodes(c, ['career', 'study', 'change'], 6, 'careerText') +
+      '<p class="rel-note">节点只标出“事业容易起变化”的年份；详细拆解在「运势 → 关键年」。</p></div>' +
       '<div class="card section"><h3 class="section-title">亮点 · 风险 · 建议</h3>' + triCards(d.highlights, d.risks, d.advice) + '</div>' +
       '<div class="card section"><h3 class="section-title">事业时间节点 <small>官 / 印 / 食伤运</small></h3>' + timingList(d.timing, '未来几步大运未见明显的官印食伤助力，宜在现有平台深耕。') +
       '<p class="disclaimer">事业评分为结构参考，升迁与收入还取决于行业周期、个人能力与选择。</p></div>';
@@ -951,10 +971,12 @@
     }).join('');
     return domainHead(d, '家庭指数', d.score >= 65 ? '#d6b268' : d.score >= 45 ? '#c9a227' : '#c9593f') +
       '<div class="card section"><h3 class="section-title">家庭关系</h3><div class="two-col">' +
-      d.relations.map(function (r) { return '<div class="mini-card"><h4>' + r.role + '</h4><p>' + r.text + '</p></div>'; }).join('') +
+      (d.relations || []).map(function (r) { return '<div class="mini-card"><h4>' + r.role + '</h4><p>' + r.text + '</p></div>'; }).join('') +
       '</div></div>' +
       '<div class="card section"><h3 class="section-title">四宫位 <small>年 / 月 / 日 / 时</small></h3><div class="palace-grid">' + palaces + '</div>' +
       '<p class="rel-note">' + BZ.TEXT.domainIntro.family + '</p>' + classicBlock(BZ.CLASSICS.genmiao) + '</div>' +
+      '<div class="card section"><h3 class="section-title">家庭节点</h3>' + timelineNodes(c, ['family', 'love', 'change'], 6, 'spouseText') +
+      '<p class="rel-note">节点只提示“家里容易有事要处理”的时间窗，不代表具体吉凶。</p></div>' +
       '<div class="card section"><h3 class="section-title">六亲星</h3><div class="info-grid">' + stars + '</div>' +
       '<p class="rel-note">六亲星只作“缘分厚薄”的参考：星弱不代表没有感情，多表示相处方式更独立、表达更含蓄。</p></div>' +
       '<div class="card section"><h3 class="section-title">亮点 · 风险 · 建议</h3>' + triCards(d.highlights, d.risks, d.advice) + '</div>' +
@@ -963,6 +985,8 @@
 
   function panelLove(c) {
     var d = c.love;
+    var peach = d.peach || { has: false, count: 0, positions: [], type: '不显', text: '命局未见清晰的桃花信号，不代表没有感情；吸引力更多来自相处、专业与稳定。', advice: '主动出现，比等缘分更有效。' };
+    var redStars = d.redStars || [];
     var info = [
       ['配偶星', d.spouseStar.group + ' · ' + d.spouseStar.pct.toFixed(1) + '%'],
       [c.input.gender === 'male' ? '正财 / 偏财' : '正官 / 七杀', d.spouseStar.zheng.toFixed(1) + '% / ' + d.spouseStar.pian.toFixed(1) + '%'],
@@ -975,18 +999,18 @@
     return domainHead(d, '感情指数', d.score >= 65 ? '#d6b268' : d.score >= 45 ? '#c9a227' : '#c9593f') +
       '<div class="card section"><h3 class="section-title">桃花与正缘</h3>' +
       '<div class="info-grid four">' +
-      '<div class="info-cell"><div class="k">桃花</div><div class="v" style="font-size:14px">' + (d.peach.has ? '有 · ' + d.peach.count + ' 处' : '不显') + '</div></div>' +
-      '<div class="info-cell"><div class="k">位置</div><div class="v" style="font-size:14px">' + (d.peach.positions.length ? d.peach.positions.join('、') : '—') + '</div></div>' +
-      '<div class="info-cell"><div class="k">类型</div><div class="v" style="font-size:14px">' + d.peach.type + '</div></div>' +
-      '<div class="info-cell"><div class="k">红鸾 / 天喜</div><div class="v" style="font-size:14px">' + (d.redStars.length ? d.redStars.join('、') : '未现') + '</div></div>' +
+      '<div class="info-cell"><div class="k">桃花</div><div class="v" style="font-size:14px">' + (peach.has ? '有 · ' + peach.count + ' 处' : '不显') + '</div></div>' +
+      '<div class="info-cell"><div class="k">位置</div><div class="v" style="font-size:14px">' + (peach.positions.length ? peach.positions.join('、') : '—') + '</div></div>' +
+      '<div class="info-cell"><div class="k">类型</div><div class="v" style="font-size:14px">' + peach.type + '</div></div>' +
+      '<div class="info-cell"><div class="k">红鸾 / 天喜</div><div class="v" style="font-size:14px">' + (redStars.length ? redStars.join('、') : '未现') + '</div></div>' +
       '</div>' +
-      '<p class="rel-note">' + d.peach.text + '</p>' +
-      '<p class="rel-note">' + d.peach.advice + '</p>' +
+      '<p class="rel-note">' + peach.text + '</p>' +
+      '<p class="rel-note">' + peach.advice + '</p>' +
       '</div>' +
       '<div class="card section"><h3 class="section-title">正缘画像与夫妻宫</h3><div class="info-grid">' + info + '</div>' +
       '<p class="rel-note">' + BZ.TEXT.domainIntro.love + ' 日支为「' + d.daySS + '」：' + (BZ.TEXT.spouseByShishen[d.daySS] || '') + '</p></div>' +
-      '<div class="card section"><h3 class="section-title">近几年感情节点</h3>' + timingList(d.timing, '未来五年未见强烈的配偶星或夫妻宫引动，宜先把生活过稳。') +
-      '<p class="rel-note">“节点”只表示容易发生感情事件的时间窗，不代表一定结婚或分手；怎么选仍在你。</p></div>' +
+      '<div class="card section"><h3 class="section-title">未来十年感情节点</h3>' + timingList(d.timing, '未来十年未见强烈的配偶星或夫妻宫引动，宜先把生活过稳，再主动扩大社交圈。') +
+      '<p class="rel-note">节点看的是“容易发生感情事件的时间窗”，不代表一定结婚或分手；怎么选仍在你。</p></div>' +
       '<div class="card section"><h3 class="section-title">亮点 · 风险 · 建议</h3>' + triCards(d.highlights, d.risks, d.advice) +
       '<p class="disclaimer">感情建议基于命理结构与人际常识，不构成情感操控或决策替代。</p></div>';
   }
@@ -1036,6 +1060,8 @@
       '</div>' +
       classicBlock(BZ.CLASSICS.caiyuan) +
       '</div>' +
+      '<div class="card section"><h3 class="section-title">财运节点</h3>' + timelineNodes(c, ['wealth', 'create', 'change'], 6, 'careerText') +
+      '<p class="rel-note">财星年不等于一定进钱，要看身强弱与是否接得住；详细拆解在「运势 → 关键年」。</p></div>' +
       '<div class="card section">' +
       '<h3 class="section-title">财运大运 <small>财星 / 食伤运</small></h3>' +
       '<div class="rel-list">' + dyHtml + '</div>' +
@@ -1121,17 +1147,27 @@
   }
 
   function luckKey(c) {
-    var t = c.timeline;
-    if (!t || !t.key.length) return '<div class="card section"><p class="rel-empty">暂未推演出明显的关键年份。</p></div>';
+    var t = c.timeline || { key: [] };
+    if (!t.key || !t.key.length) return '<div class="card section"><p class="rel-empty">暂未推演出明显的关键年份。</p></div>';
     var cards = t.key.map(function (y) {
       var tags = y.flags.map(function (f) {
         var cls = f.tone === 'warn' ? 'tag red' : f.tone === 'change' ? 'tag gold' : 'tag green';
         return '<span class="' + cls + '">' + f.label + '</span>';
       }).join('');
+      var open = c.currentLiunian && y.year >= c.currentLiunian.year;
+      var detail = '';
+      if (y.structureText || y.spouseText || y.careerText || y.advice) {
+        detail = '<details class="key-detail"' + (open ? ' open' : '') + '><summary>详细分析</summary>' +
+          (y.structureText ? '<div class="ky-sec"><b>流年结构</b><p>' + y.structureText + '</p></div>' : '') +
+          (y.spouseText ? '<div class="ky-sec"><b>夫妻宫 · 桃花 · 感情</b><p>' + y.spouseText + '</p></div>' : '') +
+          (y.careerText ? '<div class="ky-sec"><b>事业 · 财运 · 学习</b><p>' + y.careerText + '</p></div>' : '') +
+          (y.advice ? '<div class="ky-sec"><b>怎么做</b><ul>' + y.advice.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' : '') +
+          '</details>';
+      }
       return '<div class="key-item' + (y.current ? ' current' : '') + '">' +
         '<div class="ki-year">' + y.year + '<span>' + y.age + ' 岁</span></div>' +
         '<div class="ki-gz">' + y.ganzhi + '</div>' +
-        '<div class="ki-body"><div class="chips">' + tags + '</div><p>' + y.note + '</p></div>' +
+        '<div class="ki-body"><div class="chips">' + tags + '</div><p>' + y.note + '</p>' + detail + '</div>' +
         '</div>';
     }).join('');
     return '<div class="card section">' +

@@ -501,6 +501,7 @@ body.light .wx-bar-track { background: rgba(80, 60, 20, .08); }
 
 /* 信息网格 */
 .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.info-grid.four { grid-template-columns: repeat(4, 1fr); }
 .info-cell { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .12); }
 body.light .info-cell { background: rgba(255, 255, 255, .45); }
 .info-cell .k { font-size: 11px; color: var(--muted); letter-spacing: .14em; }
@@ -843,6 +844,7 @@ footer { text-align: center; color: var(--muted); font-size: 11px; letter-spacin
   .form-card { padding: 20px 16px 18px; }
   .grid-2 { grid-template-columns: 1fr; gap: 0; }
   .info-grid { grid-template-columns: 1fr 1fr; }
+  .info-grid.four { grid-template-columns: 1fr 1fr; }
   .tri { grid-template-columns: 1fr; }
   .wx-map-wrap { grid-template-columns: 1fr; }
   .two-col { grid-template-columns: 1fr; }

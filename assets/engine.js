@@ -824,6 +824,117 @@
     };
   }
 
+  var SANHE_GROUPS = [['申', '子', '辰'], ['亥', '卯', '未'], ['寅', '午', '戌'], ['巳', '酉', '丑']];
+  function sameSanhe(a, b) {
+    if (a === b) return false;
+    return SANHE_GROUPS.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; });
+  }
+
+  function buildMarriage(ctx, love) {
+    var male = ctx.gender === 'male';
+    var spouseNames = male ? ['正财', '偏财'] : ['正官', '七杀'];
+    var peachTargets = natalPeachTargets(ctx);
+    var hongluan = BZ.SHENSHA.hongluan.map[ctx.pillars.year.zhi];
+    var tianxi = BZ.SHENSHA.tianxi.map[ctx.pillars.year.zhi];
+    var years = [];
+
+    (ctx.dayun ? ctx.dayun.list : []).forEach(function (d) {
+      d.liunian.forEach(function (n) {
+        if (n.year < ctx.currentYear || n.year > ctx.currentYear + 12) return;
+        if (n.age < 20) return;
+        var zss = zhiShishen(ctx.dayGan, n.ganzhi[1]);
+        var score = 50;
+        var reasons = [], caution = [];
+        if (spouseNames.indexOf(n.shishen) >= 0) { score += 14; reasons.push('流年天干为配偶星'); }
+        if (spouseNames.indexOf(zss) >= 0 && spouseNames.indexOf(n.shishen) < 0) { score += 8; reasons.push('地支本气为配偶星'); }
+        if (isHe(n.ganzhi[1], ctx.dayZhi)) { score += 10; reasons.push('六合夫妻宫'); }
+        else if (sameSanhe(n.ganzhi[1], ctx.dayZhi)) { score += 7; reasons.push('三合/半合夫妻宫'); }
+        if (peachTargets.indexOf(n.ganzhi[1]) >= 0) { score += 6; reasons.push('桃花同位'); }
+        if (n.ganzhi[1] === hongluan || n.ganzhi[1] === tianxi) { score += 5; reasons.push('红鸾/天喜'); }
+        if (spouseNames.indexOf(d.shishen) >= 0) { score += 5; reasons.push('大运配偶星'); }
+        if (isChong(n.ganzhi[1], ctx.dayZhi)) { score -= 12; caution.push('冲夫妻宫'); }
+        if (sameSanhe(n.ganzhi[1], ctx.dayZhi) && isChong(n.ganzhi[1], ctx.dayZhi)) { score -= 4; }
+        score = clamp(Math.round(score), 25, 96);
+        var grade = score >= 82 ? '很适合定下来' : score >= 70 ? '可以考虑' : score >= 58 ? '可以推进，但要经营' : '先稳定关系';
+        years.push({
+          year: n.year, age: n.age, ganzhi: n.ganzhi, score: score, grade: grade,
+          reasons: reasons, caution: caution
+        });
+      });
+    });
+
+    var qualified = years.filter(function (y) { return y.score >= 55 && !y.caution.length; });
+    var near = qualified.filter(function (y) { return y.year <= ctx.currentYear + 5; })
+      .sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
+    var far = qualified.filter(function (y) { return y.year > ctx.currentYear + 5; })
+      .sort(function (a, b) { return b.score - a.score; }).slice(0, 2);
+    var windows = near.concat(far).sort(function (a, b) { return a.year - b.year; });
+    var avoid = years.filter(function (y) { return y.caution.length && y.score < 62; })
+      .sort(function (a, b) { return a.score - b.score; }).slice(0, 2)
+      .sort(function (a, b) { return a.year - b.year; });
+
+    var summary = windows.length
+      ? '未来 12 年，较适合定下来的窗口是 ' + windows.map(function (w) { return w.year + '（' + w.age + '岁）'; }).join('、') + '。'
+      : '未来 12 年没有特别集中的结婚窗口，不代表不能结婚；先把关系经营稳，窗口会随大运变化。';
+
+    var stability = 58;
+    if (love.spouseStar.pct >= 10 && love.spouseStar.pct <= 30) stability += 10;
+    else if (love.spouseStar.pct > 35) stability -= 6;
+    else if (love.spouseStar.pct < 8) stability -= 6;
+    if (love.dayFlags.indexOf('六合') >= 0) stability += 8;
+    if (love.dayFlags.indexOf('六冲') >= 0) stability -= 12;
+    if (love.dayFlags.indexOf('相刑') >= 0) stability -= 5;
+    if (love.dayFlags.indexOf('六害') >= 0) stability -= 4;
+    if (love.peach.count >= 2) stability -= 3;
+    if (ctx.strength.pct >= 53) stability += 5;
+    if (ctx.strength.pct < 45 && love.spouseStar.pct > 30) stability -= 6;
+    stability = clamp(Math.round(stability), 30, 95);
+    var stabilityGrade = stability >= 80 ? '稳中有靠' : stability >= 65 ? '总体可经营' : stability >= 50 ? '需要多沟通' : '变动较多，宜晚成';
+
+    var patternTitle, pattern;
+    if (love.dayFlags.indexOf('六冲') >= 0) {
+      patternTitle = '聚散磨合型';
+      pattern = '夫妻宫逢冲，关系容易受距离、工作节奏或家庭安排影响；越急越容易散，越稳越能走远。';
+    } else if (love.dayFlags.indexOf('六合') >= 0) {
+      patternTitle = '相伴型';
+      pattern = '夫妻宫逢合，容易遇到愿意靠近、互相照顾的人；长期相处的底子较好，但别把亲近当成不用沟通。';
+    } else if (love.peach.count >= 2) {
+      patternTitle = '吸引选择型';
+      pattern = '桃花不止一处，异性缘与社交吸引力较强；关键不是“有没有人”，而是筛选与边界。';
+    } else if (love.spouseStar.pct < 8) {
+      patternTitle = '晚成型';
+      pattern = '配偶星偏弱，缘分来得慢或表达更内敛；一旦稳定，更看重实际与长期一致。';
+    } else {
+      patternTitle = '日常积累型';
+      pattern = '感情不戏剧化，靠相处、共同目标与日常回应慢慢积累；稳定比激情更重要。';
+    }
+
+    var conditions = [
+      '冲突后能不能在 24 小时内恢复沟通，而不是冷战、翻旧账。',
+      '钱、家务、双方父母边界，能不能在婚前谈清楚，而不是婚后再猜。',
+      '是否愿意把对方放进长期计划里，而不是只放在情绪里。'
+    ];
+    var advice = love.advice.slice(0, 2);
+    advice.push('结婚前把三件事谈清楚：钱怎么管、家务怎么分、双方父母边界在哪。');
+
+    return {
+      score: stability,
+      grade: stabilityGrade,
+      pattern: pattern,
+      patternTitle: patternTitle,
+      windows: windows,
+      avoid: avoid,
+      summary: summary,
+      criteria: '评分看：配偶星到位、六合/三合夫妻宫、桃花与红鸾天喜引动；冲夫妻宫会降分。',
+      note: '具体领证、婚礼日期请结合双方家庭、工作与现实安排，不建议只按命理择日。',
+      strengths: love.highlights.slice(0, 2),
+      risks: love.risks.slice(0, 2),
+      conditions: conditions,
+      advice: advice,
+      disclaimer: '婚姻状态是“结构倾向 + 经营重点”的参考，不是结婚时间或离婚结果的确定预言。'
+    };
+  }
+
   var ENV_MAP = {
     木: { colors: '绿色、青色、原木色', direction: '东方', places: '公园、树林、书店、植物多的地方', micro: '养一盆好养的绿植，每天到户外走 15 分钟' },
     火: { colors: '红色、橙色、暖色光', direction: '南方', places: '阳光充足的房间、运动场、热闹的街区', micro: '每天晒 15 分钟太阳，固定一项有氧运动' },
@@ -1437,6 +1548,7 @@
     var career = buildCareer(ctx, dayun);
     var family = buildFamily(ctx);
     var love = buildLove(ctx);
+    love.marriage = buildMarriage(ctx, love);
     var personality = buildPersonality(ctx);
     var analyses = { wealth: wealth, health: health, career: career, family: family, love: love };
     var mangpai = buildMangpai(ctx, analyses);

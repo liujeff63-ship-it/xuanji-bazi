@@ -987,6 +987,38 @@
     var d = c.love;
     var peach = d.peach || { has: false, count: 0, positions: [], type: '不显', text: '命局未见清晰的桃花信号，不代表没有感情；吸引力更多来自相处、专业与稳定。', advice: '主动出现，比等缘分更有效。' };
     var redStars = d.redStars || [];
+    var m = d.marriage;
+    var marry = '';
+    if (m) {
+      var wins = m.windows.length ? m.windows.map(function (w) {
+        return '<div class="marry-item"><div class="mw-year">' + w.year + '<span>' + w.age + ' 岁</span></div>' +
+          '<div class="mw-body"><div class="mw-head"><b>' + w.ganzhi + '</b><span class="mw-score">' + w.score + ' 分</span><em>' + w.grade + '</em></div>' +
+          '<p>' + (w.reasons.length ? w.reasons.join('；') : '整体平稳，适合推进') + '</p></div></div>';
+      }).join('') : '<p class="rel-empty">未来 12 年没有特别集中的结婚窗口，不代表不能结婚；先把关系经营稳。</p>';
+      var avoid = m.avoid.length ? '<p class="rel-note">需留意：' + m.avoid.map(function (y) {
+        return '<span class="tag red">' + y.year + ' ' + y.caution.join('、') + '</span>';
+      }).join(' ') + '。这些年份更适合先稳定关系，而不是仓促定婚期。</p>' : '';
+      marry = '<div class="card section"><h3 class="section-title">结婚时间推荐</h3>' +
+        '<p class="rel-note" style="margin-top:0">' + m.summary + '</p>' +
+        '<div class="marry-list">' + wins + '</div>' + avoid +
+        '<p class="rel-note">' + m.criteria + ' ' + m.note + '</p>' +
+        '<div class="disclaimer">' + m.disclaimer + '</div></div>' +
+        '<div class="card section"><h3 class="section-title">婚姻状态分析</h3>' +
+        '<div class="info-grid four">' +
+        '<div class="info-cell"><div class="k">稳定度</div><div class="v">' + m.score + '<span class="unit">分</span></div></div>' +
+        '<div class="info-cell"><div class="k">状态</div><div class="v" style="font-size:15px">' + m.grade + '</div></div>' +
+        '<div class="info-cell"><div class="k">类型</div><div class="v" style="font-size:15px">' + m.patternTitle + '</div></div>' +
+        '<div class="info-cell"><div class="k">配偶星</div><div class="v" style="font-size:15px">' + d.spouseStar.group + ' · ' + d.spouseStar.pct.toFixed(1) + '%</div></div>' +
+        '</div>' +
+        '<p class="rel-note">' + m.pattern + '</p>' +
+        '<div class="two-col">' +
+        '<div class="mini-card"><h4>相处优势</h4><ul>' + (m.strengths.length ? m.strengths.map(function (x) { return '<li>' + x + '</li>'; }).join('') : '<li>关系底子不差，重点在经营方式。</li>') + '</ul></div>' +
+        '<div class="mini-card"><h4>需要留意</h4><ul>' + (m.risks.length ? m.risks.map(function (x) { return '<li>' + x + '</li>'; }).join('') : '<li>未见明显风险结构，别把小事拖成大事。</li>') + '</ul></div>' +
+        '</div>' +
+        '<div class="mp-sub">婚姻能不能稳，主要看</div><ol class="cond-list">' + m.conditions.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
+        '<div class="mp-sub">建议</div><ul class="cond-list">' + m.advice.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+        '<div class="disclaimer">' + m.disclaimer + '</div></div>';
+    }
     var info = [
       ['配偶星', d.spouseStar.group + ' · ' + d.spouseStar.pct.toFixed(1) + '%'],
       [c.input.gender === 'male' ? '正财 / 偏财' : '正官 / 七杀', d.spouseStar.zheng.toFixed(1) + '% / ' + d.spouseStar.pian.toFixed(1) + '%'],
@@ -1009,6 +1041,7 @@
       '</div>' +
       '<div class="card section"><h3 class="section-title">正缘画像与夫妻宫</h3><div class="info-grid">' + info + '</div>' +
       '<p class="rel-note">' + BZ.TEXT.domainIntro.love + ' 日支为「' + d.daySS + '」：' + (BZ.TEXT.spouseByShishen[d.daySS] || '') + '</p></div>' +
+      marry +
       '<div class="card section"><h3 class="section-title">未来十年感情节点</h3>' + timingList(d.timing, '未来十年未见强烈的配偶星或夫妻宫引动，宜先把生活过稳，再主动扩大社交圈。') +
       '<p class="rel-note">节点看的是“容易发生感情事件的时间窗”，不代表一定结婚或分手；怎么选仍在你。</p></div>' +
       '<div class="card section"><h3 class="section-title">亮点 · 风险 · 建议</h3>' + triCards(d.highlights, d.risks, d.advice) +

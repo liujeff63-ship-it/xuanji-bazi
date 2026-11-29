@@ -809,6 +809,116 @@
     水: { colors: '蓝色、黑色、深灰', direction: '北方', places: '水边、书房、安静的角落', micro: '睡前泡脚 10 分钟，把入睡时间提前 30 分钟' }
   };
 
+  var FLAG_TEXT = {
+    '换大运': '换运前后，环境、方向或人际容易调整，适合提前准备。',
+    '冲夫妻宫': '感情或合作容易有变动，别在情绪高点做决定。',
+    '冲月柱': '工作、住所或家庭安排易变，重要计划留余量。',
+    '冲时柱': '子女、晚年或居住安排易有变动，宜早沟通。',
+    '合夫妻宫': '关系容易靠近，适合表达、见家长或推进合作。',
+    '配偶星': '感情机会增多，主动社交更容易遇到人。',
+    '子女星': '子女、家庭或晚辈相关的事容易有动静，宜提前沟通。',
+    '财星年': '收入与机会增加，但仍要看身强弱，别贪多。',
+    '官杀年': '事业压力与机会并存，适合争取平台与职位。',
+    '印星年': '适合学习、考证、找靠山、做长期积累。',
+    '食伤年': '适合输出作品、做内容、换一种表达方式。',
+    '高分年': '整体顺势，适合推进重要计划。',
+    '低分年': '整体偏守，别硬冲，先修内功。'
+  };
+
+  function buildTimeline(ctx, dayun) {
+    var male = ctx.gender === 'male';
+    var spouseNames = male ? ['正财', '偏财'] : ['正官', '七杀'];
+    var childNames = male ? ['正官', '七杀'] : ['食神', '伤官'];
+    var list = dayun ? dayun.list : [];
+    var all = [];
+
+    list.forEach(function (d, di) {
+      var perDayun = 0;
+      d.liunian.forEach(function (n) {
+        var zhi = n.ganzhi[1];
+        var adult = n.age >= 16 && n.age <= 60;
+        var flags = [];
+        function push(type, label, weight, tone) {
+          if (flags.some(function (f) { return f.label === label; })) return;
+          flags.push({ type: type, label: label, weight: weight, tone: tone || 'good' });
+        }
+        if (di > 0 && n.year === d.startYear) push('change', '换大运', 2, 'change');
+        if (isChong(zhi, ctx.dayZhi)) {
+          if (adult) push('love', '冲夫妻宫', 2, 'warn');
+          else push('change', '冲日支', 1.2, 'warn');
+        }
+        if (isChong(zhi, ctx.monthZhi)) push('change', '冲月柱', 2, 'warn');
+        if (!ctx.hourUnknown && isChong(zhi, ctx.pillars.time.zhi)) push('family', '冲时柱', 1.5, 'warn');
+        if (adult && isHe(zhi, ctx.dayZhi)) push('love', '合夫妻宫', 1.5, 'good');
+        if (adult && spouseNames.indexOf(n.shishen) >= 0) push('love', '配偶星', 1.5, 'good');
+        var zss = zhiShishen(ctx.dayGan, zhi);
+        if (adult && spouseNames.indexOf(zss) >= 0 && spouseNames.indexOf(n.shishen) < 0) push('love', '配偶星', 1.2, 'good');
+        if (childNames.indexOf(n.shishen) >= 0 && n.age >= 22 && n.age <= 50) push('family', '子女星', 1, 'good');
+        if (['正财', '偏财'].indexOf(n.shishen) >= 0) push('wealth', '财星年', 1, 'good');
+        if (['正官', '七杀'].indexOf(n.shishen) >= 0) push('career', '官杀年', 1, 'good');
+        if (['正印', '偏印'].indexOf(n.shishen) >= 0) push('study', '印星年', 1, 'good');
+        if (['食神', '伤官'].indexOf(n.shishen) >= 0) push('create', '食伤年', 1, 'good');
+        if (n.score >= 72) push('good', '高分年', 1, 'good');
+        if (n.score <= 32) push('low', '低分年', 1, 'warn');
+
+        var weight = flags.reduce(function (a, f) { return a + f.weight; }, 0);
+        all.push({
+          year: n.year, age: n.age, ganzhi: n.ganzhi, score: n.score,
+          dayun: d.ganzhi, dayunAge: d.startAge + '–' + d.endAge,
+          flags: flags, weight: weight, current: n.current,
+          start: flags.some(function (f) { return f.label === '换大运'; })
+        });
+      });
+    });
+
+    var important = all.filter(function (y) {
+      return y.age <= 80 && (y.weight >= 3 || y.start || y.score >= 75 || y.score <= 30);
+    });
+    var starts = important.filter(function (y) { return y.start; });
+    var others = important.filter(function (y) { return !y.start; })
+      .sort(function (a, b) { return b.weight - a.weight || a.year - b.year; })
+      .slice(0, 4);
+    var key = [];
+    starts.concat(others).forEach(function (y) {
+      if (key.some(function (k) { return k.year === y.year; })) return;
+      var notes = y.flags.slice(0, 2).map(function (f) { return FLAG_TEXT[f.label]; }).filter(Boolean);
+      key.push({
+        year: y.year, age: y.age, ganzhi: y.ganzhi, score: y.score,
+        dayun: y.dayun, dayunAge: y.dayunAge,
+        flags: y.flags, current: y.current,
+        note: notes.join(' ') || '这一年整体平稳，按自己的节奏走即可。'
+      });
+    });
+    key.sort(function (a, b) { return a.year - b.year; });
+
+    var bands = [
+      { title: '少年', range: '0–20 岁', min: 0, max: 20, base: '打底：身体、学习习惯、安全感。' },
+      { title: '青年', range: '21–35 岁', min: 21, max: 35, base: '定方向：试错、技能、第一段长期关系。' },
+      { title: '中年', range: '36–55 岁', min: 36, max: 55, base: '扛责任：事业、家庭、资产结构。' },
+      { title: '晚年', range: '56 岁以后', min: 56, max: 120, base: '守与传：健康、现金流、关系。' }
+    ];
+    var stages = bands.map(function (b) {
+      var ds = list.filter(function (d) { return d.startAge <= b.max && d.endAge >= b.min; });
+      if (!ds.length) return null;
+      var counts = {};
+      ds.forEach(function (d) { counts[d.shishen] = (counts[d.shishen] || 0) + 1; });
+      var top = Object.keys(counts).sort(function (x, y) { return counts[y] - counts[x]; })[0];
+      var short = (BZ.SHISHEN[top] && BZ.SHISHEN[top].short) || '';
+      return {
+        title: b.title, range: b.range, min: b.min, max: b.max,
+        dayun: ds.map(function (d) { return d.ganzhi + ' ' + d.startAge + '–' + d.endAge; }).join(' · '),
+        theme: top + (short ? ' · ' + short : ''),
+        text: b.base + ' 这一段的大运以「' + top + '」为主，' + (short ? '关键词是' + short + '。' : '')
+      };
+    }).filter(Boolean);
+
+    return {
+      key: key,
+      stages: stages,
+      summary: '一生节奏：' + stages.map(function (s) { return s.title + '（' + s.range + '）' + s.theme; }).join('；') + '。'
+    };
+  }
+
   function buildPlan(ctx, a, dayun) {
     var actions = [];
     function push(from, text) {
@@ -1106,6 +1216,7 @@
 
     var dayun = buildDayun(ec, gender, ctx);
     ctx.dayun = dayun;
+    var timeline = buildTimeline(ctx, dayun);
     var wealth = buildWealth(ctx);
     var health = buildHealth(ctx);
     var career = buildCareer(ctx, dayun);
@@ -1199,6 +1310,7 @@
       minggong: ec.getMingGong(),
       shengong: ec.getShenGong(),
       dayun: dayun,
+      timeline: timeline,
       currentDayun: currentDayun,
       currentLiunian: currentLiunian,
       wealth: wealth,

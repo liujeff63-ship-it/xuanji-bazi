@@ -319,6 +319,7 @@
     renderLifeBody();
     renderLuckPanel();
     $('[data-panel="plan"]').innerHTML = panelPlan(state.chart);
+    enhanceTerms($('#panels'));
   }
 
   var LIFE_TABS = [
@@ -339,6 +340,7 @@
     var body = $('#lifeBody');
     if (!body || !state.chart) return;
     body.innerHTML = (LIFE_PANELS[state.lifeTab] || panelWealth)(state.chart);
+    enhanceTerms(body);
     $$('#lifeTabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-lifetab') === state.lifeTab); });
   }
 
@@ -492,6 +494,7 @@
       baziTable(c) +
       meta +
       '<p class="rel-note">年柱以立春为界，月柱以节令为界；' + (c.input.sect === 1 ? '子时按 23:00 换日。' : '子时按 00:00 换日。') + '</p>' +
+      classicBlock(BZ.CLASSICS.ziping) +
       '</div>' +
       '<div class="two-panel">' +
       '<div class="card section">' +
@@ -516,6 +519,7 @@
       '<div><span class="favor-label">忌神</span><div class="chips">' + avoid + '</div></div>' +
       '</div>' +
       '<p class="rel-note">' + c.favorReasons.map(function (r) { return '· ' + r; }).join('<br>') + '</p>' +
+      classicBlock(BZ.CLASSICS.shenfeng) +
       '</div>' +
       '<details class="card section">' +
       '<summary class="details-summary">神煞与补充说明 <small>' + c.shensha.length + ' 项</small></summary>' +
@@ -818,6 +822,7 @@
     if (!body || !state.chart) return;
     var map = { anim: relAnim, ganzhi: relGanZhi, detail: relDetailView, ency: relEncy };
     body.innerHTML = (map[state.relTab] || relAnim)(state.chart);
+    enhanceTerms(body);
     $$('#relTabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-reltab') === state.relTab); });
     if (state.relTab !== 'anim') stopWx(true);
     if (state.relTab === 'anim') stopWx(false);
@@ -844,6 +849,7 @@
       '<div><h4 class="mini-title">相克 · 制衡</h4>' + wxListHTML(BZ.WUXING_REL.ke) + '</div>' +
       '</div>' +
       classicBlock(BZ.CLASSICS.wuxing) +
+      classicBlock(BZ.CLASSICS.shengke) +
       '</div>';
   }
 
@@ -924,7 +930,7 @@
     }).join('');
     return domainHead(d, '事业指数', d.score >= 65 ? '#d6b268' : d.score >= 45 ? '#c9a227' : '#c9593f') +
       '<div class="card section"><h3 class="section-title">更适合的方向</h3><div class="path-grid">' + paths + '</div>' +
-      '<p class="rel-note">' + BZ.TEXT.domainIntro.career + '</p></div>' +
+      '<p class="rel-note">' + BZ.TEXT.domainIntro.career + '</p>' + classicBlock(BZ.CLASSICS.guanrong) + '</div>' +
       '<div class="card section"><h3 class="section-title">亮点 · 风险 · 建议</h3>' + triCards(d.highlights, d.risks, d.advice) + '</div>' +
       '<div class="card section"><h3 class="section-title">事业时间节点 <small>官 / 印 / 食伤运</small></h3>' + timingList(d.timing, '未来几步大运未见明显的官印食伤助力，宜在现有平台深耕。') +
       '<p class="disclaimer">事业评分为结构参考，升迁与收入还取决于行业周期、个人能力与选择。</p></div>';
@@ -948,7 +954,7 @@
       d.relations.map(function (r) { return '<div class="mini-card"><h4>' + r.role + '</h4><p>' + r.text + '</p></div>'; }).join('') +
       '</div></div>' +
       '<div class="card section"><h3 class="section-title">四宫位 <small>年 / 月 / 日 / 时</small></h3><div class="palace-grid">' + palaces + '</div>' +
-      '<p class="rel-note">' + BZ.TEXT.domainIntro.family + '</p></div>' +
+      '<p class="rel-note">' + BZ.TEXT.domainIntro.family + '</p>' + classicBlock(BZ.CLASSICS.genmiao) + '</div>' +
       '<div class="card section"><h3 class="section-title">六亲星</h3><div class="info-grid">' + stars + '</div>' +
       '<p class="rel-note">六亲星只作“缘分厚薄”的参考：星弱不代表没有感情，多表示相处方式更独立、表达更含蓄。</p></div>' +
       '<div class="card section"><h3 class="section-title">亮点 · 风险 · 建议</h3>' + triCards(d.highlights, d.risks, d.advice) + '</div>' +
@@ -1028,6 +1034,7 @@
       '<div class="mini-card"><h4>需要留意</h4><ul>' + (w.risks.length ? w.risks.map(function (x) { return '<li>' + x + '</li>'; }).join('') : '<li>未见明显破财结构，保持纪律即可。</li>') + '</ul></div>' +
       '<div class="mini-card"><h4>求财建议</h4><ul>' + w.advice.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' +
       '</div>' +
+      classicBlock(BZ.CLASSICS.caiyuan) +
       '</div>' +
       '<div class="card section">' +
       '<h3 class="section-title">财运大运 <small>财星 / 食伤运</small></h3>' +
@@ -1083,6 +1090,7 @@
       '<div class="mini-card"><h4>养护建议</h4><ul>' + h.advice.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' +
       '</div>' +
       '<p class="rel-note">' + h.emotion + '</p>' +
+      classicBlock(BZ.CLASSICS.huangdi) +
       '<p class="disclaimer">以上内容为传统五行类比的养生参考，不构成医学诊断或治疗建议。如有不适或体检异常，请及时就医并遵医嘱。</p>' +
       '</div>';
   }
@@ -1108,6 +1116,7 @@
     if (!body || !state.chart) return;
     var map = { dayun: luckDayun, key: luckKey, stage: luckStages };
     body.innerHTML = (map[state.luckTab] || luckDayun)(state.chart);
+    enhanceTerms(body);
     $$('#luckTabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-lucktab') === state.luckTab); });
   }
 
@@ -1129,6 +1138,7 @@
       '<h3 class="section-title">关键年份 <small>' + t.key.length + ' 个节点</small></h3>' +
       '<p class="rel-note" style="margin-top:0">当前：' + c.currentLiunian.year + ' ' + c.currentLiunian.ganzhi + ' · ' + c.currentLiunian.shishen + ' · ' + c.currentLiunian.score + ' 分（' + (c.currentLiunian.score >= 65 ? '顺势' : c.currentLiunian.score >= 50 ? '平稳' : '宜守') + '）。</p>' +
       '<p class="rel-note">按换大运、冲合夫妻宫/月柱、配偶星、财官印等信号筛出的“较容易有动静”的年份，不是确定预言。</p>' +
+      classicBlock(BZ.CLASSICS.hezhi) +
       '<div class="key-list">' + cards + '</div>' +
       '<p class="rel-note">看到节点，提前准备；没看到节点，也可以主动创造。</p>' +
       '<div class="disclaimer">不预测生死，不替代医疗、法律或投资建议。</div>' +
@@ -1219,6 +1229,7 @@
     var d = state.chart.dayun.list[state.dayunIdx];
     if (!d) return;
     box.innerHTML = lnDetailHTML(state.chart, d);
+    enhanceTerms(box);
   }
 
   /* ---------------- 先看这里 / 调整建议 ---------------- */
@@ -1299,6 +1310,7 @@
       '<h2 class="quick-headline">先做这三件，别贪多</h2>' +
       '<ol class="action-list">' + actions + '</ol>' +
       '<p class="rel-note">' + plan.motto + '</p>' +
+      classicBlock(BZ.CLASSICS.liaofan) +
       '</div>' +
       '<div class="card section">' +
       '<h3 class="section-title">30 天调整计划 <small>可勾选，记录只存本机</small></h3>' +
@@ -1327,6 +1339,7 @@
       '<h3 class="section-title">少做清单</h3>' +
       '<ul class="avoid-list">' + plan.avoid.map(function (a) { return '<li><b>' + a.from + '</b><span>' + a.text + '</span></li>'; }).join('') + '</ul>' +
       '<div class="disclaimer">调整建议基于命理结构与常识，不保证结果；涉及医疗、投资、法律，请找持牌专业人士。</div>' +
+      '<p class="rel-note">本报告引用：《滴天髓》《三命通会》《渊海子平》《子平真诠》《神峰通考》《尚书·洪范》《黄帝内经》《了凡四训》。</p>' +
       '</div>';
   }
 
@@ -1340,6 +1353,65 @@
     u.rate = 0.95;
     window.speechSynthesis.speak(u);
   }
+
+  var TERM_KEYS = null;
+  var TERM_RE = null;
+
+  function initTerms() {
+    if (TERM_KEYS) return;
+    TERM_KEYS = Object.keys(BZ.TERM_INDEX || {}).sort(function (a, b) { return b.length - a.length; });
+    var escaped = TERM_KEYS.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
+    TERM_RE = new RegExp('(' + escaped.join('|') + ')', 'g');
+  }
+
+  function enhanceTerms(root) {
+    initTerms();
+    if (!root || !TERM_RE) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var nodes = [], n;
+    while ((n = walker.nextNode())) {
+      var p = n.parentNode;
+      if (!p) continue;
+      if (/^(SCRIPT|STYLE|TEXTAREA|INPUT|CODE|PRE)$/.test(p.nodeName)) continue;
+      if (p.closest && p.closest('button,a,summary,label,.term-inline,.chip,.tag,.dayun-card,.score-card,.pillar-chip,.tabs,.subtabs')) continue;
+      if (!n.nodeValue || !n.nodeValue.trim()) continue;
+      nodes.push(n);
+    }
+    nodes.forEach(function (node) {
+      var text = node.nodeValue;
+      TERM_RE.lastIndex = 0;
+      if (!TERM_RE.test(text)) return;
+      TERM_RE.lastIndex = 0;
+      var frag = document.createDocumentFragment();
+      var last = 0, m;
+      while ((m = TERM_RE.exec(text))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        var entry = BZ.TERM_INDEX[m[1]];
+        var span = document.createElement('span');
+        span.className = 'term-inline';
+        span.setAttribute('data-term', entry.term);
+        span.setAttribute('role', 'button');
+        span.setAttribute('tabindex', '0');
+        span.textContent = m[1];
+        frag.appendChild(span);
+        last = m.index + m[1].length;
+      }
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+
+  function openTerm(key) {
+    var e = BZ.TERM_INDEX[key];
+    if (!e) return;
+    $('#termTitle').textContent = e.term;
+    $('#termBody').innerHTML = '<p class="term-plain">' + e.plain + '</p>' +
+      (e.detail ? '<p class="term-detail">' + e.detail + '</p>' : '') +
+      (e.classic ? classicBlock(e.classic) : '') +
+      '<button class="btn small" type="button" data-term-more>查看全部术语</button>';
+    $('#termModal').classList.remove('hidden');
+  }
+  function closeTerm() { $('#termModal').classList.add('hidden'); }
 
   function renderGlossary(filter) {
     var list = (BZ.GLOSSARY || []).filter(function (g) {
@@ -1394,6 +1466,8 @@
 
   function bindPanelClicks() {
     $('#panels').addEventListener('click', function (e) {
+      var term = e.target.closest('.term-inline');
+      if (term) { openTerm(term.getAttribute('data-term')); return; }
       var go = e.target.closest('[data-goto]');
       if (go) {
         var target = go.getAttribute('data-goto');
@@ -1424,6 +1498,7 @@
         if (!state.chart) return;
         storeSet('xuanji.plan.' + state.chart.key, []);
         $('[data-panel="plan"]').innerHTML = panelPlan(state.chart);
+        enhanceTerms($('[data-panel="plan"]'));
         toast('已清空勾选');
         return;
       }
@@ -1461,6 +1536,8 @@
     });
     $('#panels').addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
+      var term = e.target.closest('.term-inline');
+      if (term) { e.preventDefault(); openTerm(term.getAttribute('data-term')); return; }
       var node = e.target.closest('[data-wx-node]');
       if (node) { e.preventDefault(); focusWx(node.getAttribute('data-wx-node')); return; }
       var card = e.target.closest('[data-dayun]');
@@ -1495,6 +1572,11 @@
       setTimeout(function () { var n = $('#f-name'); if (n) n.focus(); }, 300);
     });
     $('#btn-close-glossary').addEventListener('click', closeGlossary);
+    $('#btn-close-term').addEventListener('click', closeTerm);
+    $('#termModal').addEventListener('click', function (e) { if (e.target === $('#termModal')) closeTerm(); });
+    $('#termBody').addEventListener('click', function (e) {
+      if (e.target.closest('[data-term-more]')) { closeTerm(); openGlossary(); }
+    });
     $('#glossSearch').addEventListener('input', function () { renderGlossary(this.value.trim()); });
     $('#glossaryModal').addEventListener('click', function (e) { if (e.target === $('#glossaryModal')) closeGlossary(); });
     $('#guideModal').addEventListener('click', function (e) { if (e.target === $('#guideModal')) closeGuide(); });
@@ -1503,7 +1585,7 @@
       if (e.target === $('#historyModal')) closeHistory();
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { closeHistory(); closeGlossary(); closeGuide(); }
+      if (e.key === 'Escape') { closeHistory(); closeGlossary(); closeTerm(); closeGuide(); }
     });
     $('#historyList').addEventListener('click', function (e) {
       var load = e.target.closest('[data-load]');

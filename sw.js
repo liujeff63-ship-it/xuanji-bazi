@@ -1,5 +1,5 @@
 ﻿/* 玄机八字 · Service Worker（离线缓存） */
-const CACHE = 'xuanji-bazi-v13';
+const CACHE = 'xuanji-bazi-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -63,6 +63,7 @@ self.addEventListener('fetch', event => {
     })
   );
 });
+
 
 
 

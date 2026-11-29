@@ -989,6 +989,151 @@
     };
   }
 
+  function buildMangpai(ctx, a) {
+    var male = ctx.gender === 'male';
+    var p = ctx.stats.groupPct;
+    var caiGuan = ['正财', '偏财', '正官', '七杀'];
+
+    function sideScore(keys) {
+      var s = 0;
+      keys.forEach(function (k) {
+        if (caiGuan.indexOf(ctx.pillars[k].shishenGan) >= 0) s++;
+        if (caiGuan.indexOf(zhiShishen(ctx.dayGan, ctx.pillars[k].zhi)) >= 0) s++;
+      });
+      return s;
+    }
+    var mainScore = sideScore(['day', 'time']);
+    var guestScore = sideScore(['year', 'month']);
+    var side = mainScore > guestScore ? 'main' : mainScore < guestScore ? 'guest' : 'even';
+    var sideLabel = side === 'main' ? '主位（日时）' : side === 'guest' ? '宾位（年月）' : '主宾均衡';
+
+    var ganCG = 0, zhiCG = 0;
+    ['year', 'month', 'day', 'time'].forEach(function (k) {
+      if (caiGuan.indexOf(ctx.pillars[k].shishenGan) >= 0) ganCG++;
+      if (caiGuan.indexOf(zhiShishen(ctx.dayGan, ctx.pillars[k].zhi)) >= 0) zhiCG++;
+    });
+    var solid = ganCG > zhiCG ? '财官透干' : ganCG < zhiCG ? '财官藏支' : '透藏均衡';
+    var solidText = solid === '财官透干'
+      ? '财官露在天干：适合在明面上争取职位、报价、合作，也容易被看见，注意口碑与边界。'
+      : solid === '财官藏支'
+        ? '财官藏在地支：资源偏内在，适合专业、幕后、长期积累；别等着别人来发现你。'
+        : '财官透藏都有：既能被看见，也要靠落地承接，别只停在名声上。';
+
+    var styles = [
+      { key: 'skill', label: '食伤生财：靠技能、作品、内容换资源', score: p.食伤 * 1.2 + p.财 * 0.8 },
+      { key: 'platform', label: '官印相生：靠平台、组织、资质换资源', score: p.官杀 * 1.0 + p.印 * 1.0 },
+      { key: 'resource', label: '财官资源：靠客户、渠道、项目换资源', score: p.财 * 1.0 + p.官杀 * 0.6 },
+      { key: 'team', label: '比劫合作：靠团队、合伙、分账换资源', score: p.比劫 * 1.0 + p.财 * 0.4 },
+      { key: 'study', label: '印星专业：靠学历、证书、研究换资源', score: p.印 * 1.3 + p.食伤 * 0.4 }
+    ].sort(function (x, y) { return y.score - x.score; });
+    var style = styles[0].key;
+    var styleLabel = styles[0].label;
+
+    var styleInfo = {
+      skill: {
+        career: '专业型、内容型、自由职业、小团队交付',
+        money: '工资 + 技能副业 / 作品收入；先把一个技能做成可重复交付',
+        risk: '只卖时间、不积累作品'
+      },
+      platform: {
+        career: '大平台、组织内晋升、公职、金融 / 法务 / 管理',
+        money: '稳定现金流 + 平台资源；别用高杠杆赌',
+        risk: '只做幕后螺丝钉、不积累个人信用'
+      },
+      resource: {
+        career: '销售、商务、渠道、项目制、资源整合',
+        money: '底薪 + 提成 / 项目分成；别垫资、别担保',
+        risk: '只做执行、不碰客户与定价'
+      },
+      team: {
+        career: '合伙、工作室、团队分成、小公司',
+        money: '合伙分账、股权与退出写清楚；别兄弟式合伙',
+        risk: '口头合伙、账目不清'
+      },
+      study: {
+        career: '研究、教育、咨询、认证型专业服务',
+        money: '证书 / 专业服务定价；别低价内卷',
+        risk: '只学习、不变现'
+      }
+    };
+    var info = styleInfo[style];
+
+    var dayFlags = pillarRelations(ctx.relations, 'day');
+    var relationFit = dayFlags.indexOf('六冲') >= 0
+      ? '找能沟通、节奏一致的人；把边界和需求说清楚，别用冷战解决。'
+      : dayFlags.indexOf('六合') >= 0
+        ? '适合熟人介绍、长期朋友发展；别只图新鲜感。'
+        : dayFlags.indexOf('相刑') >= 0 || dayFlags.indexOf('六害') >= 0
+          ? '容易因小事内耗，先约定沟通规则，别反复试探。'
+          : '先看人品与稳定性；别把“被喜欢”当成“适合”。';
+
+    var env = ENV_MAP[ctx.favor[0] || ctx.dayElement] || ENV_MAP[ctx.dayElement];
+    var envText = '喜用 ' + (ctx.favor.join('、') || ctx.dayElement) + ' · ' + env.direction + ' / ' + env.colors;
+
+    var modern = [
+      { area: '职业形态', fit: info.career, avoid: info.risk },
+      { area: '收入结构', fit: info.money, avoid: style === 'team' ? '口头合伙、账目不清' : '只靠单一死工资、不积累可迁移资产' },
+      { area: '关系模式', fit: relationFit, avoid: '用试探、冷战、翻旧账代替沟通' },
+      { area: '环境选择', fit: envText + '；工作环境优先 ' + env.places, avoid: '长期待在让你持续消耗、没有反馈的环境' }
+    ];
+
+    var changes = [];
+    if (side === 'main') {
+      changes.push({
+        title: '把资源握在自己手里', why: '财官落在日时主位，资源更容易由你直接掌握。',
+        action: '直接面对客户 / 结果，减少只做内部执行；把客户名单、作品、案例整理成自己的资产。',
+        avoid: '把关键资源全留在平台或中间人手里。'
+      });
+    } else if (side === 'guest') {
+      changes.push({
+        title: '先借平台，再练独立', why: '财官落在年月宾位，资源更多在外部平台、公司或客户手里。',
+        action: '先在平台拿到名分、资源与案例，同时积累个人作品和外部关系。',
+        avoid: '没资源、没案例就裸辞单干。'
+      });
+    } else {
+      changes.push({
+        title: '平台 + 个人品牌两条腿', why: '主宾力量接近，既需要平台，也需要自己的东西。',
+        action: '一边稳住平台内的位置，一边做一个能被外部看见的作品或服务。',
+        avoid: '把所有安全感押在单一平台上。'
+      });
+    }
+    changes.push({
+      title: style === 'team' ? '先立规则，再谈合伙' : '把“能力”变成“可交付的结果”',
+      why: styleLabel + '，你的价值要通过具体结果被看见。',
+      action: style === 'team'
+        ? '股权、分账、退出、决策权写清楚，先从小项目试合作。'
+        : '选一个能重复交付的技能，做成模板 / 服务包 / 作品集，先卖 10 次。',
+      avoid: style === 'team' ? '兄弟式合伙、账目不清。' : '只卖时间、不积累作品。'
+    });
+    changes.push({
+      title: '把关系里的需求说清楚', why: '夫妻宫状态：' + (dayFlags.length ? dayFlags.join('、') : '平稳') + '。',
+      action: relationFit,
+      avoid: '用试探、冷战、翻旧账代替沟通。'
+    });
+    changes.push({
+      title: '每年立春做一次复盘', why: '盲派重“做功”是否落地，环境变了，做法也要变。',
+      action: '只看三条线：能力有没有升级、平台有没有给资源、收入有没有变得可持续。',
+      avoid: '用忙碌掩盖方向错误。'
+    });
+
+    return {
+      workStyle: styleLabel,
+      sideLabel: sideLabel,
+      solid: solid,
+      solidText: solidText,
+      env: envText,
+      mainText: side === 'main'
+        ? '资源在你自己手里，适合直接面对客户与结果；别把所有事都自己扛。'
+        : side === 'guest'
+          ? '资源在外部平台 / 公司 / 客户手里，先借平台拿资源与名分，再谈独立。'
+          : '主宾差不多，适合“平台 + 个人品牌”两条腿走路。',
+      summary: '盲派先看“做功”：你的盘以「' + styleLabel + '」为主，财官落在' + sideLabel + '。现代环境里，最适合' + info.career + '；最需要改的是把能力变成可交付的结果。',
+      modern: modern,
+      changes: changes,
+      disclaimer: '盲派重象法与做功，各派口径不同；以上为现代环境适配参考，不是盲派师承定论，也不替代现实决策。'
+    };
+  }
+
   function buildPlan(ctx, a, dayun) {
     var actions = [];
     function push(from, text) {
@@ -1294,6 +1439,7 @@
     var love = buildLove(ctx);
     var personality = buildPersonality(ctx);
     var analyses = { wealth: wealth, health: health, career: career, family: family, love: love };
+    var mangpai = buildMangpai(ctx, analyses);
     var plan = buildPlan(ctx, analyses, dayun);
     var quick = buildQuick(ctx, analyses, plan, personality);
 
@@ -1381,6 +1527,7 @@
       shengong: ec.getShenGong(),
       dayun: dayun,
       timeline: timeline,
+      mangpai: mangpai,
       currentDayun: currentDayun,
       currentLiunian: currentLiunian,
       wealth: wealth,

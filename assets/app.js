@@ -9,7 +9,7 @@
 
   var LS = { history: 'xuanji.history.v1', last: 'xuanji.last.v1', theme: 'xuanji.theme.v1' };
   var MONTH_CN = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
-  var state = { chart: null, tab: 'start', dayunIdx: 0, selectedLn: null, history: [], wxAutoPlayed: false, lifeTab: 'wealth', relTab: 'anim' };
+  var state = { chart: null, tab: 'start', dayunIdx: 0, selectedLn: null, history: [], wxAutoPlayed: false, lifeTab: 'wealth', relTab: 'anim', luckTab: 'dayun' };
   var installPrompt = null;
 
   /* ---------------- 基础工具 ---------------- */
@@ -72,6 +72,11 @@
       compute();
     }
     if (q.get('tab')) switchTab(q.get('tab'), false);
+    if (q.get('luck') && ['dayun', 'key', 'stage'].indexOf(q.get('luck')) >= 0) {
+      state.luckTab = q.get('luck');
+      if (state.chart) renderLuckBody();
+      switchTab('luck', false);
+    }
   }
 
   function sampleInput() {
@@ -284,6 +289,7 @@
       state.tab = 'start';
       state.lifeTab = 'wealth';
       state.relTab = 'anim';
+      state.luckTab = 'dayun';
       if (chart.currentDayun) {
         var found = chart.dayun.list.findIndex(function (d) { return d.ganzhi === chart.currentDayun.ganzhi && d.startYear === chart.currentDayun.startYear; });
         if (found >= 0) state.dayunIdx = found;
@@ -321,6 +327,7 @@
 
   var LIFE_PANELS = { wealth: panelWealth, career: panelCareer, family: panelFamily, love: panelLove, health: panelHealth };
   var REL_PANELS = { anim: relAnim, ganzhi: relGanZhi, detail: relDetailView, ency: relEncy };
+  var LUCK_PANELS = { dayun: luckDayun, key: luckKey, stage: luckStages };
 
   function lifeShell() {
     return '<div class="subtabs" id="lifeTabs">' + LIFE_TABS.map(function (t) {
@@ -354,6 +361,12 @@
       }).join('');
       stopWx(true);
     }
+    var luck = $('#luckBody');
+    if (luck) {
+      luck.innerHTML = ['dayun', 'key', 'stage'].map(function (k) {
+        return '<section class="print-part"><h2 class="print-part-title">' + ({ dayun: '大运', key: '关键年', stage: '一生阶段' })[k] + '</h2>' + LUCK_PANELS[k](state.chart) + '</section>';
+      }).join('');
+    }
   }
 
   function restorePrint() {
@@ -363,6 +376,7 @@
     if (!state.chart) return;
     renderLifeBody();
     renderRelBody();
+    renderLuckBody();
   }
 
   function birthText(c) {
@@ -1078,9 +1092,67 @@
     var panel = $('[data-panel="luck"]');
     if (!panel || !state.chart) return;
     panel.innerHTML = panelLuck(state.chart);
+    renderLuckBody();
   }
 
-  function panelLuck(c) {
+  function panelLuck() {
+    return '<div class="subtabs" id="luckTabs">' +
+      '<button type="button" data-lucktab="dayun" class="active">大运</button>' +
+      '<button type="button" data-lucktab="key">关键年</button>' +
+      '<button type="button" data-lucktab="stage">一生阶段</button>' +
+      '</div><div id="luckBody"></div>';
+  }
+
+  function renderLuckBody() {
+    var body = $('#luckBody');
+    if (!body || !state.chart) return;
+    var map = { dayun: luckDayun, key: luckKey, stage: luckStages };
+    body.innerHTML = (map[state.luckTab] || luckDayun)(state.chart);
+    $$('#luckTabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-lucktab') === state.luckTab); });
+  }
+
+  function luckKey(c) {
+    var t = c.timeline;
+    if (!t || !t.key.length) return '<div class="card section"><p class="rel-empty">暂未推演出明显的关键年份。</p></div>';
+    var cards = t.key.map(function (y) {
+      var tags = y.flags.map(function (f) {
+        var cls = f.tone === 'warn' ? 'tag red' : f.tone === 'change' ? 'tag gold' : 'tag green';
+        return '<span class="' + cls + '">' + f.label + '</span>';
+      }).join('');
+      return '<div class="key-item' + (y.current ? ' current' : '') + '">' +
+        '<div class="ki-year">' + y.year + '<span>' + y.age + ' 岁</span></div>' +
+        '<div class="ki-gz">' + y.ganzhi + '</div>' +
+        '<div class="ki-body"><div class="chips">' + tags + '</div><p>' + y.note + '</p></div>' +
+        '</div>';
+    }).join('');
+    return '<div class="card section">' +
+      '<h3 class="section-title">关键年份 <small>' + t.key.length + ' 个节点</small></h3>' +
+      '<p class="rel-note" style="margin-top:0">当前：' + c.currentLiunian.year + ' ' + c.currentLiunian.ganzhi + ' · ' + c.currentLiunian.shishen + ' · ' + c.currentLiunian.score + ' 分（' + (c.currentLiunian.score >= 65 ? '顺势' : c.currentLiunian.score >= 50 ? '平稳' : '宜守') + '）。</p>' +
+      '<p class="rel-note">按换大运、冲合夫妻宫/月柱、配偶星、财官印等信号筛出的“较容易有动静”的年份，不是确定预言。</p>' +
+      '<div class="key-list">' + cards + '</div>' +
+      '<p class="rel-note">看到节点，提前准备；没看到节点，也可以主动创造。</p>' +
+      '<div class="disclaimer">不预测生死，不替代医疗、法律或投资建议。</div>' +
+      '</div>';
+  }
+
+  function luckStages(c) {
+    var t = c.timeline;
+    var stages = (t && t.stages) || [];
+    return '<div class="card section">' +
+      '<h3 class="section-title">一生阶段 <small>按大运粗分</small></h3>' +
+      '<p class="rel-note" style="margin-top:0">一生不是一条直线，而是几段不同的“主题”。这里只看大运的主旋律，不细断具体事件。</p>' +
+      '<div class="stage-list">' + stages.map(function (s) {
+        var cur = c.currentLiunian && c.currentLiunian.age >= s.min && c.currentLiunian.age <= s.max;
+        return '<div class="stage-card' + (cur ? ' current' : '') + '"><div class="st-top"><b>' + s.title + '</b><span>' + s.range + '</span></div>' +
+          '<div class="st-theme">' + s.theme + '</div>' +
+          '<div class="st-dayun">' + s.dayun + '</div>' +
+          '<p>' + s.text + '</p></div>';
+      }).join('') + '</div>' +
+      '<div class="disclaimer">阶段推演是传统命理的粗线条参考，真正的人生由选择、环境与行动决定。</div>' +
+      '</div>';
+  }
+
+  function luckDayun(c) {
     var list = c.dayun.list;
     if (!list.length) return '<div class="card section"><p class="rel-empty">暂未计算大运。</p></div>';
     var idx = clamp(state.dayunIdx, 0, list.length - 1);
@@ -1341,6 +1413,12 @@
         renderRelBody();
         return;
       }
+      var luckTab = e.target.closest('[data-lucktab]');
+      if (luckTab) {
+        state.luckTab = luckTab.getAttribute('data-lucktab');
+        renderLuckBody();
+        return;
+      }
       if (e.target.closest('[data-speak]')) { speakQuick(); return; }
       if (e.target.closest('[data-reset-plan]')) {
         if (!state.chart) return;
@@ -1358,7 +1436,7 @@
       if (card) {
         state.dayunIdx = +card.dataset.dayun;
         state.selectedLn = null;
-        renderLuckPanel();
+        renderLuckBody();
         updateLnDetail();
         return;
       }

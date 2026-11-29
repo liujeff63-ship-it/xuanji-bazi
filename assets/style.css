@@ -406,6 +406,13 @@ details[open] > .details-summary::after { content: "－"; }
 .si-grade { display: block; font-size: 10px; color: var(--muted); }
 .score-item:hover .si-score { color: var(--gold); }
 .cta-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.duo-links { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.duo-link { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 16px 18px; cursor: pointer; color: var(--ink); font-family: inherit; transition: border-color .2s, transform .2s; }
+.duo-link:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.duo-link span { font-size: 10px; color: var(--gold); letter-spacing: .14em; }
+.duo-link b { font-family: var(--font-serif); font-size: 18px; margin-left: 8px; color: var(--gold-hi); font-weight: 500; }
+.duo-link p { margin: 6px 0 8px; font-size: 12px; color: var(--ink-2); line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.duo-link em { font-style: normal; font-size: 11px; color: var(--gold); }
 
 /* 四柱表 */
 .bazi-table {
@@ -839,7 +846,7 @@ footer { text-align: center; color: var(--muted); font-size: 11px; letter-spacin
   .tri { grid-template-columns: 1fr; }
   .wx-map-wrap { grid-template-columns: 1fr; }
   .two-col { grid-template-columns: 1fr; }
-  .wx-two-col, .gan-grid, .rel-detail-grid, .palace-grid, .path-grid, .quick-grid, .year-grid, .three-grid, .two-panel, .favor-row { grid-template-columns: 1fr; }
+  .wx-two-col, .gan-grid, .rel-detail-grid, .palace-grid, .path-grid, .quick-grid, .year-grid, .three-grid, .two-panel, .favor-row, .duo-links { grid-template-columns: 1fr; }
   .meta-strip { grid-template-columns: repeat(3, 1fr); row-gap: 12px; }
   .hero-title { font-size: 24px; }
   .env-rows { grid-template-columns: 1fr; }

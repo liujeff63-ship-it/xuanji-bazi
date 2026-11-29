@@ -930,6 +930,9 @@
       return '<div class="info-cell"><div class="k">' + s.role + ' · ' + s.star + '</div><div class="v" style="font-size:14px">' + s.level + ' · ' + s.pct.toFixed(1) + '%</div></div>';
     }).join('');
     return domainHead(d, '家庭指数', d.score >= 65 ? '#d6b268' : d.score >= 45 ? '#c9a227' : '#c9593f') +
+      '<div class="card section"><h3 class="section-title">家庭关系</h3><div class="two-col">' +
+      d.relations.map(function (r) { return '<div class="mini-card"><h4>' + r.role + '</h4><p>' + r.text + '</p></div>'; }).join('') +
+      '</div></div>' +
       '<div class="card section"><h3 class="section-title">四宫位 <small>年 / 月 / 日 / 时</small></h3><div class="palace-grid">' + palaces + '</div>' +
       '<p class="rel-note">' + BZ.TEXT.domainIntro.family + '</p></div>' +
       '<div class="card section"><h3 class="section-title">六亲星</h3><div class="info-grid">' + stars + '</div>' +
@@ -945,13 +948,22 @@
       [c.input.gender === 'male' ? '正财 / 偏财' : '正官 / 七杀', d.spouseStar.zheng.toFixed(1) + '% / ' + d.spouseStar.pian.toFixed(1) + '%'],
       ['夫妻宫（日支）', c.pillars.day.zhi + ' · ' + d.daySS],
       ['夫妻宫状态', d.dayFlags.length ? d.dayFlags.join('、') : '平稳'],
-      ['桃花', c.shensha.some(function (s) { return s.name === '桃花'; }) ? '有' : '不显'],
       ['当前流年', c.currentLiunian ? c.currentLiunian.ganzhi + ' · ' + c.currentLiunian.shishen : '—']
     ].map(function (x) {
       return '<div class="info-cell"><div class="k">' + x[0] + '</div><div class="v" style="font-size:14px">' + x[1] + '</div></div>';
     }).join('');
     return domainHead(d, '感情指数', d.score >= 65 ? '#d6b268' : d.score >= 45 ? '#c9a227' : '#c9593f') +
-      '<div class="card section"><h3 class="section-title">配偶星与夫妻宫</h3><div class="info-grid">' + info + '</div>' +
+      '<div class="card section"><h3 class="section-title">桃花与正缘</h3>' +
+      '<div class="info-grid">' +
+      '<div class="info-cell"><div class="k">桃花</div><div class="v" style="font-size:14px">' + (d.peach.has ? '有 · ' + d.peach.count + ' 处' : '不显') + '</div></div>' +
+      '<div class="info-cell"><div class="k">位置</div><div class="v" style="font-size:14px">' + (d.peach.positions.length ? d.peach.positions.join('、') : '—') + '</div></div>' +
+      '<div class="info-cell"><div class="k">类型</div><div class="v" style="font-size:14px">' + d.peach.type + '</div></div>' +
+      '<div class="info-cell"><div class="k">红鸾 / 天喜</div><div class="v" style="font-size:14px">' + (d.redStars.length ? d.redStars.join('、') : '未现') + '</div></div>' +
+      '</div>' +
+      '<p class="rel-note">' + d.peach.text + '</p>' +
+      '<p class="rel-note">' + d.peach.advice + '</p>' +
+      '</div>' +
+      '<div class="card section"><h3 class="section-title">正缘画像与夫妻宫</h3><div class="info-grid">' + info + '</div>' +
       '<p class="rel-note">' + BZ.TEXT.domainIntro.love + ' 日支为「' + d.daySS + '」：' + (BZ.TEXT.spouseByShishen[d.daySS] || '') + '</p></div>' +
       '<div class="card section"><h3 class="section-title">近几年感情节点</h3>' + timingList(d.timing, '未来五年未见强烈的配偶星或夫妻宫引动，宜先把生活过稳。') +
       '<p class="rel-note">“节点”只表示容易发生感情事件的时间窗，不代表一定结婚或分手；怎么选仍在你。</p></div>' +
@@ -1162,6 +1174,10 @@
       '<div class="card section">' +
       '<div class="scores-row">' + scores + '</div>' +
       '<p class="rel-note">五个方面只表示结构倾向，不是命运判决；点一项看依据。</p>' +
+      '</div>' +
+      '<div class="duo-links">' +
+      '<button class="duo-link" type="button" data-goto="family"><span>家庭</span><b>' + c.family.grade + '</b><p>' + c.family.lead + '</p><em>看家庭解读 →</em></button>' +
+      '<button class="duo-link" type="button" data-goto="love"><span>感情</span><b>' + c.love.grade + '</b><p>' + c.love.lead + '</p><em>看桃花与正缘 →</em></button>' +
       '</div>' +
       '<div class="cta-row">' +
       '<button class="btn primary" type="button" data-goto="plan">看 30 天建议</button>' +

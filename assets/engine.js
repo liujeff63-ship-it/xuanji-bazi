@@ -302,6 +302,15 @@
       if (yd.indexOf(p.gan) >= 0) add('月德贵人', 'good', BZ.SHENSHA.yuede.desc, k);
     });
 
+    ['hongluan', 'tianxi'].forEach(function (id) {
+      var cfg = BZ.SHENSHA[id];
+      var target = cfg.map[pillars.year.zhi];
+      if (!target) return;
+      ks.forEach(function (k) {
+        if (pillars[k].zhi === target) add(cfg.name, cfg.tone, cfg.desc, k, '以年支起');
+      });
+    });
+
     ['year', 'day'].forEach(function (base) {
       var z = pillars[base].zhi;
       Object.keys(BZ.TRIAD_STARS).forEach(function (id) {
@@ -664,12 +673,46 @@
     advice.push('家庭财务要分清“赠与、借款、共同开支”，先讲清楚再讲情分。');
     advice.push(chongDay ? '伴侣之间建立固定的沟通时间，冲突时先暂停半小时再谈。' : '把伴侣放进长期计划里，而不是只放在情绪里。');
 
+    var dayFlagsAll = palaceDayFlags(palaces);
+    var timeFlagsAll = palaceTimeFlags(palaces);
+    var relations = [
+      {
+        role: '与父母',
+        text: '父亲（偏财）缘分' + (parentPct >= 12 ? '较厚' : parentPct >= 5 ? '平稳' : '偏淡') +
+          '，母亲（印星）缘分' + (motherPct >= 12 ? '较厚' : motherPct >= 5 ? '平稳' : '偏淡') + '。' +
+          (chongMonth ? '月柱逢冲，成年后容易各忙各的，更需要主动联系。' : '月柱相对安稳，遇事容易得到家里回应。')
+      },
+      {
+        role: '与伴侣',
+        text: dayFlagsAll.length ? '夫妻宫见' + dayFlagsAll.join('、') + '：' + (dayFlagsAll.indexOf('六冲') >= 0 ? '关系有聚散与节奏差，别用冷战解决问题。' : dayFlagsAll.indexOf('六合') >= 0 ? '容易亲近、互相照顾，但也要留各自空间。' : '亲密关系需要多确认、少猜。') : '夫妻宫平稳，感情更看重日常相处与长期一致。'
+      },
+      {
+        role: '与子女',
+        text: (ctx.hourUnknown ? '时辰不详，子女与晚年部分只作参考。' : '') +
+          (timeFlagsAll.length ? '时柱见' + timeFlagsAll.join('、') + '，子女缘或晚年安排会有变动，宜早沟通。' : '时柱安稳，子女缘与晚年节奏偏顺。')
+      },
+      {
+        role: '家庭氛围',
+        text: '整体' + grade + '：' + (p.印 >= 15 ? '长辈支持是你的底气，别把照顾当成理所当然。' : p.财 >= 15 ? '家里更重实际与责任，钱的事说清楚反而更亲。' : '很多事习惯自己扛，适当求助不会掉价。')
+      }
+    ];
+
     return {
       score: score, grade: grade,
       summary: '家庭看宫位与六亲星：年为祖上、月为父母兄弟、日支为配偶、时柱为子女。你的家庭结构偏' + (p.印 >= 15 ? '有靠' : p.财 >= 15 ? '务实' : '自立') + '。',
       quote: BZ.CLASSICS.gongwei, highlights: highlights.slice(0, 4), risks: risks.slice(0, 5), advice: advice.slice(0, 3),
-      palaces: palaces, stars: stars
+      palaces: palaces, stars: stars, relations: relations,
+      lead: relations[0].text
     };
+  }
+
+  function palaceDayFlags(palaces) {
+    var p = palaces.filter(function (x) { return x.key === 'day'; })[0];
+    return p ? p.flags : [];
+  }
+  function palaceTimeFlags(palaces) {
+    var p = palaces.filter(function (x) { return x.key === 'time'; })[0];
+    return p ? p.flags : [];
   }
 
   /* ---------------- 爱情 ---------------- */
@@ -695,6 +738,31 @@
     if (dayFlags.indexOf('相刑') >= 0) { score -= 3; risks.push('夫妻宫逢刑：亲密关系里容易内耗、反复确认，需把需求说清楚。'); }
     if (dayFlags.indexOf('六害') >= 0) { score -= 2; risks.push('夫妻宫逢害：容易因小事误解，冷战比争吵更伤。'); }
     if (ctx.shensha.some(function (s) { return s.name === '桃花'; })) { score += 2; highlights.push('命带桃花：有魅力、有异性缘，但“被喜欢”不等于“适合”。'); }
+
+    var peachStars = ctx.shensha.filter(function (s) { return s.name === '桃花'; });
+    var peach = { has: false, count: 0, positions: [], type: '不显', text: '', advice: '' };
+    if (peachStars.length) {
+      var peachPos = [];
+      peachStars.forEach(function (s) {
+        (s.pillars || [s.pillarLabel]).forEach(function (x) { if (peachPos.indexOf(x) < 0) peachPos.push(x); });
+      });
+      var inner = peachPos.indexOf('年柱') >= 0 || peachPos.indexOf('月柱') >= 0;
+      var outer = peachPos.indexOf('日柱') >= 0 || peachPos.indexOf('时柱') >= 0;
+      peach.has = true;
+      peach.count = peachPos.length;
+      peach.positions = peachPos;
+      peach.type = inner && outer ? '内外皆有桃花' : inner ? '墙内桃花' : '墙外桃花';
+      peach.text = '命带桃花，落于' + peachPos.join('、') + '。' +
+        (peach.type === '墙内桃花' ? '属墙内桃花：感情更偏向稳定关系与婚恋，魅力在熟人圈里更明显。'
+          : peach.type === '墙外桃花' ? '属墙外桃花：异性缘外露、社交吸引力强，容易在聚会、工作、网络中被注意到，也更需要边界。'
+            : '内外都有桃花：既有稳定关系的吸引力，也有外部社交的魅力，关键在取舍。');
+      peach.advice = '桃花不是“越多越好”：把它用在表达、审美与社交上，别用来证明自己被喜欢。';
+    } else {
+      peach.text = '命局未见桃花星，不代表没有感情，只表示桃花不是最显眼的标签：你的吸引力更可能来自专业、可靠、幽默或长期相处。';
+      peach.advice = '没有桃花星的人，感情往往靠“主动出现”和“稳定输出”赢得，而不是等缘分敲门。';
+    }
+    var redStars = ctx.shensha.filter(function (s) { return s.name === '红鸾' || s.name === '天喜'; })
+      .map(function (s) { return s.name + '（' + s.pillarLabel + '）'; });
 
     score = clamp(Math.round(score), 20, 95);
     var grade = gradeBy(score, [[80, '姻缘顺遂'], [65, '感情可期'], [50, '需主动经营'], [35, '聚散需磨合'], [0, '宜先修己']]);
@@ -727,7 +795,9 @@
       summary: (male ? '男命以财为妻，' : '女命以官杀为夫，') + '看配偶星与夫妻宫（日支）。你的日支为「' + daySS + '」，' + spouseDesc,
       quote: BZ.CLASSICS.spouse, highlights: highlights.slice(0, 4), risks: risks.slice(0, 4), advice: advice.slice(0, 3),
       spouseStar: { group: spouseGroup, pct: spousePct, zheng: zheng, pian: pian },
-      daySS: daySS, dayFlags: dayFlags, timing: timing
+      daySS: daySS, dayFlags: dayFlags, timing: timing,
+      peach: peach, redStars: redStars,
+      lead: peach.has ? peach.type + ' · 落' + peach.positions.join('、') : '桃花不显，靠主动与稳定取胜'
     };
   }
 
@@ -1030,7 +1100,8 @@
       favor: favorSet, avoid: avoidSet, favor2: favor2,
       relations: relations, caiElement: caiElement, caiPos: caiPos, caiKu: caiKu, caiChong: caiChong,
       dayZhi: pillars.day.zhi, monthZhi: pillars.month.zhi, currentYear: currentYear,
-      gender: gender, pillars: pillars, order: ['year', 'month', 'day', 'time'], shensha: shensha
+      gender: gender, pillars: pillars, order: ['year', 'month', 'day', 'time'], shensha: shensha,
+      hourUnknown: hourUnknown
     };
 
     var dayun = buildDayun(ec, gender, ctx);

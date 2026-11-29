@@ -1340,7 +1340,33 @@
     }).join('');
 
     var env = plan.env;
-    return '' +
+    var m = c.mangpai;
+    var mp = '';
+    if (m) {
+      mp = '<div class="card section mangpai">' +
+        '<div class="eyebrow">盲派视角 · 现代适配</div>' +
+        '<h2 class="mp-title">你靠什么“做功”</h2>' +
+        '<p class="mp-lead">' + m.summary + '</p>' +
+        '<div class="info-grid four">' +
+        '<div class="info-cell"><div class="k">做功方式</div><div class="v" style="font-size:13px">' + m.workStyle + '</div></div>' +
+        '<div class="info-cell"><div class="k">资源位置</div><div class="v" style="font-size:13px">' + m.sideLabel + '</div></div>' +
+        '<div class="info-cell"><div class="k">财官虚实</div><div class="v" style="font-size:13px">' + m.solid + '</div></div>' +
+        '<div class="info-cell"><div class="k">喜用环境</div><div class="v" style="font-size:13px">' + m.env + '</div></div>' +
+        '</div>' +
+        '<p class="rel-note">' + m.mainText + '</p>' +
+        '<div class="mp-sub">现代环境怎么用</div>' +
+        '<div class="two-col">' + m.modern.map(function (x) {
+          return '<div class="mini-card"><h4>' + x.area + '</h4><p>' + x.fit + '</p><p class="muted">少做：' + x.avoid + '</p></div>';
+        }).join('') + '</div>' +
+        '<div class="mp-sub">需要改的地方</div>' +
+        '<ol class="mp-changes">' + m.changes.map(function (x, i) {
+          return '<li><b>' + (i + 1) + '. ' + x.title + '</b><p class="mp-why">' + x.why + '</p>' +
+            '<p class="mp-action">怎么做：' + x.action + '</p><p class="mp-avoid">别做：' + x.avoid + '</p></li>';
+        }).join('') + '</ol>' +
+        '<div class="disclaimer">' + m.disclaimer + '</div>' +
+        '</div>';
+    }
+    return mp + '' +
       '<div class="card section quick-card">' +
       '<div class="quick-kicker">可以马上做的事</div>' +
       '<h2 class="quick-headline">先做这三件，别贪多</h2>' +

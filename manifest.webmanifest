@@ -1,0 +1,20 @@
+{
+  "name": "玄机八字 · 五行生克与财运健康",
+  "short_name": "玄机八字",
+  "description": "离线八字排盘：四柱十神、五行生克、财运与健康参考，支持安卓与电脑。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#080a0e",
+  "theme_color": "#080a0e",
+  "categories": ["lifestyle", "education"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

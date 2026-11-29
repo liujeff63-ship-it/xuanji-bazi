@@ -718,6 +718,7 @@
   /* ---------------- 爱情 ---------------- */
   function buildLove(ctx) {
     var male = ctx.gender === 'male';
+    var spouseNames = male ? ['正财', '偏财'] : ['正官', '七杀'];
     var p = ctx.stats.groupPct;
     var spouseGroup = male ? '财' : '官杀';
     var spousePct = p[spouseGroup];
@@ -772,19 +773,41 @@
     var spouseDesc = BZ.TEXT.spouseByShishen[daySS] || '';
 
     var timing = [];
+    var peachTargets = natalPeachTargets(ctx);
     (ctx.dayun ? ctx.dayun.list : []).forEach(function (d) {
       d.liunian.forEach(function (n) {
-        if (n.year < ctx.currentYear || n.year > ctx.currentYear + 5) return;
-        var notes = [];
-        if ((male ? ['正财', '偏财'] : ['正官', '七杀']).indexOf(n.shishen) >= 0) notes.push('配偶星到位');
-        if (isChong(n.ganzhi[1], ctx.dayZhi)) notes.push('冲夫妻宫');
-        if (isHe(n.ganzhi[1], ctx.dayZhi)) notes.push('合夫妻宫');
+        if (n.year < ctx.currentYear || n.year > ctx.currentYear + 10) return;
+        var notes = [], details = [];
+        if (spouseNames.indexOf(n.shishen) >= 0) {
+          notes.push('配偶星到位');
+          details.push('流年天干' + n.ganzhi[0] + '为' + (male ? '财星（妻星）' : '官杀（夫星）') + '，感情机会增多。');
+        }
+        var zss = zhiShishen(ctx.dayGan, n.ganzhi[1]);
+        if (spouseNames.indexOf(zss) >= 0 && spouseNames.indexOf(n.shishen) < 0) {
+          notes.push('配偶星到位');
+          details.push('流年地支' + n.ganzhi[1] + '本气为' + zss + '，也引动配偶星。');
+        }
+        if (isChong(n.ganzhi[1], ctx.dayZhi)) {
+          notes.push('冲夫妻宫');
+          details.push('流年地支冲夫妻宫（日支' + ctx.dayZhi + '），关系、住所或节奏容易变动。');
+        }
+        if (isHe(n.ganzhi[1], ctx.dayZhi)) {
+          notes.push('合夫妻宫');
+          details.push('流年地支合夫妻宫，关系容易靠近，适合见面与表达。');
+        }
+        if (peachTargets.indexOf(n.ganzhi[1]) >= 0) {
+          notes.push('桃花被引动');
+          details.push('流年地支与命局桃花同位，社交曝光与被介绍的机会增多。');
+        } else if (peachTargets.some(function (t) { return isChong(t, n.ganzhi[1]); })) {
+          notes.push('冲桃花');
+          details.push('流年冲动桃花，关系容易起变化，旧关系翻篇或新关系突然出现。');
+        }
         if (notes.length && !timing.some(function (t) { return t.year === n.year; })) {
-          timing.push({ year: n.year, ganzhi: n.ganzhi, note: notes.join('、') });
+          timing.push({ year: n.year, ganzhi: n.ganzhi, note: notes.join('、'), detail: details.join(' ') });
         }
       });
     });
-    timing = timing.slice(0, 5);
+    timing = timing.slice(0, 8);
 
     advice.push('把“我想要什么”说清楚，比让对方猜更有效。');
     advice.push(male ? '男命财星多时，注意区分“心动”和“适合”，专一比多线更省力。' : '女命官杀多时，选择多反而易犹豫，先看人品与节奏是否合拍。');
@@ -825,10 +848,20 @@
     '低分年': '整体偏守，别硬冲，先修内功。'
   };
 
+  function natalPeachTargets(ctx) {
+    var out = [];
+    [ctx.pillars.year.zhi, ctx.pillars.day.zhi].forEach(function (z) {
+      var t = BZ.TRIAD_STARS.taohua && BZ.TRIAD_STARS.taohua.map[z];
+      if (t && out.indexOf(t) < 0) out.push(t);
+    });
+    return out;
+  }
+
   function buildTimeline(ctx, dayun) {
     var male = ctx.gender === 'male';
     var spouseNames = male ? ['正财', '偏财'] : ['正官', '七杀'];
     var childNames = male ? ['正官', '七杀'] : ['食神', '伤官'];
+    var peach = natalPeachTargets(ctx);
     var list = dayun ? dayun.list : [];
     var all = [];
 
@@ -854,18 +887,28 @@
         var zss = zhiShishen(ctx.dayGan, zhi);
         if (adult && spouseNames.indexOf(zss) >= 0 && spouseNames.indexOf(n.shishen) < 0) push('love', '配偶星', 1.2, 'good');
         if (childNames.indexOf(n.shishen) >= 0 && n.age >= 22 && n.age <= 50) push('family', '子女星', 1, 'good');
-        if (['正财', '偏财'].indexOf(n.shishen) >= 0) push('wealth', '财星年', 1, 'good');
-        if (['正官', '七杀'].indexOf(n.shishen) >= 0) push('career', '官杀年', 1, 'good');
-        if (['正印', '偏印'].indexOf(n.shishen) >= 0) push('study', '印星年', 1, 'good');
-        if (['食神', '伤官'].indexOf(n.shishen) >= 0) push('create', '食伤年', 1, 'good');
+        if (['正财', '偏财'].indexOf(n.shishen) >= 0 || ['正财', '偏财'].indexOf(zss) >= 0) push('wealth', '财星年', 1, 'good');
+        if (['正官', '七杀'].indexOf(n.shishen) >= 0 || ['正官', '七杀'].indexOf(zss) >= 0) push('career', '官杀年', 1, 'good');
+        if (['正印', '偏印'].indexOf(n.shishen) >= 0 || ['正印', '偏印'].indexOf(zss) >= 0) push('study', '印星年', 1, 'good');
+        if (['食神', '伤官'].indexOf(n.shishen) >= 0 || ['食神', '伤官'].indexOf(zss) >= 0) push('create', '食伤年', 1, 'good');
         if (n.score >= 72) push('good', '高分年', 1, 'good');
         if (n.score <= 32) push('low', '低分年', 1, 'warn');
 
         var weight = flags.reduce(function (a, f) { return a + f.weight; }, 0);
         all.push({
           year: n.year, age: n.age, ganzhi: n.ganzhi, score: n.score,
+          shishen: n.shishen, zhiSS: zss, dayunSS: d.shishen,
           dayun: d.ganzhi, dayunAge: d.startAge + '–' + d.endAge,
           flags: flags, weight: weight, current: n.current,
+          chongDay: isChong(zhi, ctx.dayZhi), heDay: isHe(zhi, ctx.dayZhi),
+          isSpouse: spouseNames.indexOf(n.shishen) >= 0 || spouseNames.indexOf(zss) >= 0,
+          isWealth: ['正财', '偏财'].indexOf(n.shishen) >= 0 || ['正财', '偏财'].indexOf(zss) >= 0,
+          isCareer: ['正官', '七杀'].indexOf(n.shishen) >= 0 || ['正官', '七杀'].indexOf(zss) >= 0,
+          isStudy: ['正印', '偏印'].indexOf(n.shishen) >= 0 || ['正印', '偏印'].indexOf(zss) >= 0,
+          isCreate: ['食神', '伤官'].indexOf(n.shishen) >= 0 || ['食神', '伤官'].indexOf(zss) >= 0,
+          peachHit: peach.indexOf(zhi) >= 0,
+          peachClash: peach.some(function (t) { return isChong(t, zhi); }),
+          peachHe: peach.some(function (t) { return isHe(t, zhi); }),
           start: flags.some(function (f) { return f.label === '换大运'; })
         });
       });
@@ -882,10 +925,37 @@
     starts.concat(others).forEach(function (y) {
       if (key.some(function (k) { return k.year === y.year; })) return;
       var notes = y.flags.slice(0, 2).map(function (f) { return FLAG_TEXT[f.label]; }).filter(Boolean);
+      var love = [];
+      if (y.isSpouse && y.age >= 16 && y.age <= 60) love.push('流年见' + (male ? '财星' : '官杀') + '（配偶星）：感情机会增多，容易遇到愿意靠近的人。');
+      if (y.chongDay && y.age >= 16 && y.age <= 60) love.push('流年地支' + y.ganzhi[1] + '冲夫妻宫（日支' + ctx.dayZhi + '）：关系、住所或节奏容易变动，别在情绪高点做决定。');
+      if (y.heDay && y.age >= 16 && y.age <= 60) love.push('流年地支' + y.ganzhi[1] + '合夫妻宫：关系容易靠近，适合见面、表达、推进。');
+      if (y.peachHit && y.age >= 16 && y.age <= 60) love.push('流年地支' + y.ganzhi[1] + '与命局桃花同位：社交曝光、被介绍、暧昧的机会增多，但别把新鲜感当适合。');
+      else if (y.peachClash && y.age >= 16 && y.age <= 60) love.push('流年冲桃花：关系容易起变化，旧关系翻篇或新关系突然出现。');
+      else if (y.peachHe && y.age >= 16 && y.age <= 60) love.push('流年合桃花：关系容易靠近，适合见面、表达、推进。');
+      if (!love.length) love.push('本年夫妻宫（日支' + ctx.dayZhi + '）无冲无合，感情状态偏稳；桃花也未直接被引动。');
+
+      var career = [];
+      if (y.isCareer) career.push('官杀年：平台、职位、责任与压力同时到来，适合争取名分，但要量力。');
+      if (y.isWealth) career.push('财星年：收入、客户与资源机会增多；身弱先固本，身强再扩张。');
+      if (y.isStudy) career.push('印星年：适合学习、考证、找靠山、做长期积累。');
+      if (y.isCreate) career.push('食伤年：适合输出作品、做内容、换表达方式，靠技艺变现。');
+      if (!career.length) career.push('本年十神为「' + y.shishen + '」，没有特别强的财官信号，适合按既定节奏积累。');
+
+      var adv = [];
+      if (y.start) adv.push('换运前后 3–6 个月，重大决定留缓冲，先观察再行动。');
+      if (love.length) adv.push('感情上把需求说清楚，别用试探代替沟通。');
+      if (y.isWealth) adv.push('钱上先看身强弱：身弱先固本，身强再扩张。');
+      if (y.isCareer) adv.push('事业上争取平台与名分，但别硬扛超出能力的责任。');
+      if (!adv.length) adv.push('按自己的节奏走，重要决定先睡一觉再定。');
+
       key.push({
         year: y.year, age: y.age, ganzhi: y.ganzhi, score: y.score,
         dayun: y.dayun, dayunAge: y.dayunAge,
         flags: y.flags, current: y.current,
+        structureText: '流年天干「' + y.shishen + '」，地支本气「' + y.zhiSS + '」；当前大运「' + y.dayunSS + '」。',
+        spouseText: love.join(' '),
+        careerText: career.join(' '),
+        advice: adv.slice(0, 3),
         note: notes.join(' ') || '这一年整体平稳，按自己的节奏走即可。'
       });
     });

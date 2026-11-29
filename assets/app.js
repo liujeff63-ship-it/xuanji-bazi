@@ -954,7 +954,7 @@
     }).join('');
     return domainHead(d, '感情指数', d.score >= 65 ? '#d6b268' : d.score >= 45 ? '#c9a227' : '#c9593f') +
       '<div class="card section"><h3 class="section-title">桃花与正缘</h3>' +
-      '<div class="info-grid">' +
+      '<div class="info-grid four">' +
       '<div class="info-cell"><div class="k">桃花</div><div class="v" style="font-size:14px">' + (d.peach.has ? '有 · ' + d.peach.count + ' 处' : '不显') + '</div></div>' +
       '<div class="info-cell"><div class="k">位置</div><div class="v" style="font-size:14px">' + (d.peach.positions.length ? d.peach.positions.join('、') : '—') + '</div></div>' +
       '<div class="info-cell"><div class="k">类型</div><div class="v" style="font-size:14px">' + d.peach.type + '</div></div>' +
